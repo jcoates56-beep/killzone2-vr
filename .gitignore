@@ -1,0 +1,13 @@
+﻿build/
+out/
+*.exe
+*.obj
+*.o
+*.pdb
+*.lib
+*.dll
+*.psarc
+*.EBOOT
+*.bin
+UPDATE AND GAME DATA HERE/
+userdata/
