@@ -548,7 +548,10 @@ static void record(Batch& b) {
                             xb.dstOffsets[1] = { dst_x0 + dst_w, dst_y0 + dst_h, 1 };
                             blits.push_back(xb);
                         }
-                        vkCmdBlitImage(xcb, b.present.src->i, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, xr_img, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, (u32)blits.size(), blits.data(), VK_FILTER_LINEAR);
+                        for (u32 bi = 0; bi < (u32)blits.size(); ++bi) {
+                            VkImage src_eye = (bi == 1 && b.present.src_r) ? b.present.src_r->i : b.present.src->i;
+                            vkCmdBlitImage(xcb, src_eye, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, xr_img, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &blits[bi], VK_FILTER_LINEAR);
+                        }
                         VkImageMemoryBarrier to_read{ VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER };
                         to_read.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
                         to_read.dstAccessMask = VK_ACCESS_SHADER_READ_BIT;

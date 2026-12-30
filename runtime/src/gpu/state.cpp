@@ -779,7 +779,7 @@ void flip_hidden(); /* pause_screen.cpp */ void saturation_present(Present& p); 
 bool conv_log(); void conv_report(u64 frames); // texture.cpp
 void backend_flip(u32 offset, u32 pitch, u32 w, u32 h) {
     u32 ea = LOCAL_EA + offset; pass_end(); Image* i = nullptr; bool drawn = false; flip_count++; extern u64 stat_flips; stat_flips = flip_count;
-    if (Surface* s = surface_find(ea, pitch * (h - 1) + w * 4); s && s->samples() == 1 && !s->zfmt && s->pitch == pitch && s->bpp == 4) { surface_prepare(s, false); i = s->native; drawn = true; }
+    Image* i_r = nullptr; if (Surface* s = surface_find(ea, pitch * (h - 1) + w * 4); s && s->samples() == 1 && !s->zfmt && s->pitch == pitch && s->bpp == 4) { surface_prepare(s, false); i = s->native; i_r = s->native_r; drawn = true; }
     else { TexDesc d; d.ea = ea; d.pitch = pitch; d.w = (u16)w; d.h = (u16)h; d.fmt = 0x85; d.linear = 1; i = texture_get(d); }
     if (!kz_shot_now.empty()) { image_to_bmp(i, kz_shot_now.c_str()); if (kz_shot_more) { const std::string b = kz_shot_now.substr(0, kz_shot_now.rfind('.')); surfaces_to_files(b); textures_check(b + "_textures.bin"); } kz_shot_now.clear(); }
     if (shot_live) image_to_bmp(i, (shot_dir + "/live_" + std::to_string(shot_live.exchange(0)) + ".bmp").c_str());
@@ -788,7 +788,7 @@ void backend_flip(u32 offset, u32 pitch, u32 w, u32 h) {
         static const double from = getenv("KZ_SHOT_FROM") ? atof(getenv("KZ_SHOT_FROM")) : -1, to = getenv("KZ_SHOT_TO") ? atof(getenv("KZ_SHOT_TO")) : -1; static const u64 t0 = gcm_time_ns();
         if (from >= 0) if (const double t = (gcm_time_ns() - t0) / 1e9; t >= from && t <= to) { char n[40]; snprintf(n, sizeof n, "/w%06llu.bmp", flip_count); image_to_bmp(i, (shot_dir + n).c_str()); }
     }
-    image_use(i, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, false); cur->present.src = i; cur->present.rect = { { 0, 0 }, { std::min(drawn ? res_x.up(w) : w, i->w), std::min(drawn ? res_y.up(h) : h, i->h) } }; shown_image = i; shown_rect = cur->present.rect; flip_hidden(); saturation_present(cur->present); counter_present(cur->present); trophies_present(cur->present); if (conv_log() && flip_count % 600 == 0) conv_report(600);
+    image_use(i, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, false); if (i_r) image_use(i_r, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, false); cur->present.src = i; cur->present.src_r = i_r; cur->present.rect = { { 0, 0 }, { std::min(drawn ? res_x.up(w) : w, i->w), std::min(drawn ? res_y.up(h) : h, i->h) } }; shown_image = i; shown_rect = cur->present.rect; flip_hidden(); saturation_present(cur->present); counter_present(cur->present); trophies_present(cur->present); if (conv_log() && flip_count % 600 == 0) conv_report(600);
     static u64 earlier[2]; u64 id = cur->id; batch_submit(); if (earlier[0] > batch_finished()) batch_wait(earlier[0]); earlier[0] = earlier[1]; earlier[1] = id; // at most two frames ahead of the display
     textures_trim(); total_draws += frame_stats.draws; u64 now = gcm_time_ns(); static u64 since, frames; frames++;
     if (now - since > 1000000000ull) { char t[160]; snprintf(t, sizeof t, "Killzone 2 - %.1f fps, %u draws, %u passes, %u batches%s", since ? frames * 1e9 / (now - since) : 0.0, frame_stats.draws, frame_stats.passes, frame_stats.batches, pipeline_pending() ? ", compiling" : ""); set_window_title(t); since = now; frames = 0; }

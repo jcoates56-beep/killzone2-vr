@@ -55,7 +55,7 @@ void copy_texels(u8* host, u32 host_pitch, u8* guest, u32 pitch, u32 w, u32 h, u
 struct Surface {
     u32 ea = 0, pitch = 0, w = 0, h = 0;                               // size in pixels
     u8 ax = 1, ay = 1, bpp = 4, zfmt = 0; bool swizzled = false;       // samples of a pixel are ax by ay neighbouring texels; zfmt 0 = colour
-    Image* native = nullptr, * texel = nullptr;                        // texel: one texel per sample, as in guest memory; the same image when there is one sample and no depth
+    Image* native = nullptr, * native_r = nullptr, * texel = nullptr;                        // texel: one texel per sample, as in guest memory; the same image when there is one sample and no depth
     bool valid = false, owned = false;                                 // native has contents; owned: newer than guest memory
     bool map = false;                                                  // shadow_map
     u64 version = 1, texel_version = 0, depth_version = 1, texel_depth = 0, /* of the depth alone: lights change the stencil dozens of times without touching it */ sum = 0, stamp = 0; u64 used = 0; u32 guest_reads = 0; u64 pending = 0; // pending: batch whose end brings the contents to the guest
