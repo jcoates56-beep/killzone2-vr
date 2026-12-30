@@ -415,7 +415,7 @@ static void xr_apply_vu_eye_offset(u8* dst, const VpInfo& vi, u32 eye) {
                 kz_log("xr_vu: eye=%u idx=%u c=%u indexed=%d na=%u v=(%.4f,%.4f,%.4f,%.4f) delta=(%.4f,%.4f,%.4f)", eye, idx, (u32)c, (int)vi.indexed, na, v[0], v[1], v[2], v[3], delta[0], delta[1], delta[2]);
                 xr_dbg_logs++;
             }
-            // // v[0] -= delta[0]; // zero-offset sanity test // zero-offset sanity test
+            v[0] -= delta[0];
             // v[1] -= delta[1]; // disabled vertical disparity for comfort test
             // v[2] -= delta[2]; // disabled depth shear for comfort test
         }
@@ -576,7 +576,7 @@ static void draw_now() {
             xr_apply_vu_eye_offset(vu_r.p, vi, 1);
             dc.vs_off = vu_l.off;
             dc_r.vs_off = vu_r.off;
-            emit_right_eye = false; // single-eye target sanity test
+            emit_right_eye = true;
         }
     }
     if (cur->query_count >= QUERIES_PER_BATCH) kz_fatal(nullptr, "gpu: more than %u pixel counts in one batch", QUERIES_PER_BATCH);
