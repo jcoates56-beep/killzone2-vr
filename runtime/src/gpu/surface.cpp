@@ -106,7 +106,7 @@ Surface* surface_get(const SurfaceDesc& d) {
     s->native = image_create(i); s->native->mutable_fmt = !d.zfmt; s->native->general = vk.depth_general && d.fmt == VK_FORMAT_D32_SFLOAT_S8_UINT; // image_layout in vk.h
     if (old) { // grown: go through guest memory, which is exact and happens once
         surfaces_flush(old->ea, old->size());
-        for (auto& o : all) if (o.get() == old) { for (auto& c : old->crops) image_release(c.i); framebuffers_drop(old->native); if (old->texel) { framebuffers_drop(old->texel); image_release(old->texel); } image_release(old->native); o = std::move(s); surface_epoch++; return o.get(); }
+        for (auto& o : all) if (o.get() == old) { for (auto& c : old->crops) image_release(c.i); framebuffers_drop(old->native); if (old->native_r) { framebuffers_drop(old->native_r); image_release(old->native_r); } if (old->texel) { framebuffers_drop(old->texel); image_release(old->texel); } image_release(old->native); o = std::move(s); surface_epoch++; return o.get(); }
     }
     kz_log("gpu: surface %08X pitch %u %ux%u, %u sample(s), %s, %u bytes per texel%s", s->ea, s->pitch, s->w, s->h, s->samples(), s->zfmt ? "depth" : "colour", s->bpp, s->swizzled ? ", swizzled" : "");
     all.push_back(std::move(s)); surface_epoch++; return all.back().get();
