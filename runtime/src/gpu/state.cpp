@@ -160,7 +160,38 @@ static bool covered(const Targets& t) { // can the open pass be used for t?
     for (int i = 0; i < 4; i++) if (t.color[i] && (t.color[i] != pass.color[i] || t.fmt[i] != pass.fmt[i])) return false;
     return true;
 }
-static void pass_begin(const Targets& t) {
+static Image* ensure_native_r(Surface* s, VkFormat fmt) {
+    if (s->native_r) return s->native_r;
+    ImageDesc i{ fmt, s->up_x(s->w), s->up_y(s->h), 1, 1, 1, ms_of(s->samples()), false, !s->zfmt, VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT | (VkImageUsageFlags)(s->zfmt ? VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT : VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT) };
+    s->native_r = image_create(i);
+    s->native_r->mutable_fmt = !s->zfmt;
+    s->native_r->general = vk.depth_general && fmt == VK_FORMAT_D32_SFLOAT_S8_UINT;
+    return s->native_r;
+}
+static int pass_eye = 0;
+static void pass_begin_eye(const Targets& t, int eye) {
+    if (eye == pass_eye && covered(t) && surfaces_at_pass == surface_epoch) return;
+    pass_end(); if (cur->draws.size() >= 1024) batch_submit();
+    pass_eye = eye;
+    VkImageView v[5]; u32 n = 0; pass = t; pass_key = {}; pass_key.samples = (u16)ms_of(t.samples); u32 w = t.pw, h = t.ph;
+    for (int i = 0; i < 4; i++) if (Surface* s = t.color[i]) {
+        Image* img = (eye == 1) ? ensure_native_r(s, t.fmt[i]) : s->native;
+        image_use(img, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, true);
+        v[n++] = image_view(img, VK_IMAGE_VIEW_TYPE_2D, t.fmt[i], VK_IMAGE_ASPECT_COLOR_BIT, SW_ID, 0, 1);
+        pass_key.color[i] = (u16)t.fmt[i];
+    }
+    if (Surface* s = t.depth) {
+        Image* img = (eye == 1) ? ensure_native_r(s, s->native->fmt) : s->native;
+        pass.read_only = !t.writes_depth && img->layout == VK_IMAGE_LAYOUT_DEPTH_READ_ONLY_STENCIL_ATTACHMENT_OPTIMAL;
+        image_use(img, pass.read_only ? VK_IMAGE_LAYOUT_DEPTH_READ_ONLY_STENCIL_ATTACHMENT_OPTIMAL : VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL, true);
+        v[n++] = image_view(img, VK_IMAGE_VIEW_TYPE_2D, img->fmt, img->aspect, SW_ID, 0, 1);
+        pass_key.depth = (u16)(img->fmt | (pass.read_only ? DEPTH_READ_ONLY : 0) | (img->general ? DEPTH_GENERAL : 0));
+    }
+    VkRenderPass rp = render_pass(pass_key); cur->cmds.push_back({ Cmd::PASS, (u32)cur->passes.size() }); cur->passes.push_back({ rp, framebuffer(rp, v, n, w, h), w, h, t.color[0] ? t.color[0]->ea : 0, t.depth ? t.depth->ea : 0, n - (t.depth ? 1u : 0u) }); in_pass = true; frame_stats.passes++;
+    if (predicate >= 0) cmd_fn([at = (VkDeviceSize)predicate](VkCommandBuffer cb) { VkConditionalRenderingBeginInfoEXT b{ VK_STRUCTURE_TYPE_CONDITIONAL_RENDERING_BEGIN_INFO_EXT }; b.buffer = predicates.b; b.offset = at; vk.BeginConditional(cb, &b); });
+}
+static void pass_begin(const Targets& t) { pass_begin_eye(t, 0); }
+static void pass_begin_unused(const Targets& t) {
     if (covered(t) && surfaces_at_pass == surface_epoch) return;
     pass_end(); if (cur->draws.size() >= 1024) batch_submit(); // a natural place to give the GPU something to do
     VkImageView v[5]; u32 n = 0; pass = t; pass_key = {}; pass_key.samples = (u16)ms_of(t.samples); u32 w = t.pw, h = t.ph;
@@ -581,7 +612,7 @@ static void draw_now() {
     }
     if (cur->query_count >= QUERIES_PER_BATCH) kz_fatal(nullptr, "gpu: more than %u pixel counts in one batch", QUERIES_PER_BATCH);
     pass_begin(t); count_pixels(); cur->cmds.push_back({ Cmd::DRAW, (u32)cur->draws.size() }); cur->draws.push_back(dc); pass_drawn(t, slots, z_write || (st_test && (s.st_write_mask[0] | s.st_write_mask[1])), s.scissor, !z_write); lap(5);
-    if (emit_right_eye) { cur->cmds.push_back({ Cmd::DRAW, (u32)cur->draws.size() }); cur->draws.push_back(dc_r); }
+    if (emit_right_eye) { pass_begin_eye(t, 1); cur->cmds.push_back({ Cmd::DRAW, (u32)cur->draws.size() }); cur->draws.push_back(dc_r); pass_begin_eye(t, 0); }
     // The GPU works on a frame while the rest of it is still being read: the engine's post effects wait for its first pictures.
     static const u32 piece = [] { const char* e = getenv("KZ_PIECE"); return e ? (u32)atoi(e) : 100u; }(); if (cur->draws.size() >= piece && predicate < 0) batch_submit();
 }
