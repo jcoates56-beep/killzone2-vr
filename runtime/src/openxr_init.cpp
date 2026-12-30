@@ -227,6 +227,26 @@ extern "C" bool kz_openxr_end_frame_stereo(int64_t displayTime, const float* pos
     if (!g_frame_state.shouldRender || !poses14 || !fovs8 || viewCount == 0) {
         return kz_openxr_end_frame(displayTime, 0, nullptr);
     }
+    static const bool use_proj = (getenv("KZ_XR_PROJECTION") != nullptr);
+    if (!use_proj) {
+        XrCompositionLayerQuad quad{XR_TYPE_COMPOSITION_LAYER_QUAD};
+        quad.space = g_stage_space;
+        quad.eyeVisibility = XR_EYE_VISIBILITY_BOTH;
+        quad.subImage.swapchain = g_swapchain;
+        quad.subImage.imageArrayIndex = 0;
+        quad.subImage.imageRect.offset = {0, 0};
+        quad.subImage.imageRect.extent = {
+            static_cast<int32_t>(g_swapchain_width),
+            static_cast<int32_t>(g_swapchain_height)
+        };
+        quad.pose.orientation = {0.0f, 0.0f, 0.0f, 1.0f};
+        quad.pose.position = {0.0f, 0.0f, -2.5f};
+        quad.size = {3.2f, 1.8f};
+        const XrCompositionLayerBaseHeader* layers[1] = {
+            reinterpret_cast<const XrCompositionLayerBaseHeader*>(&quad)
+        };
+        return kz_openxr_end_frame(displayTime, 1, layers);
+    }
     uint32_t n = viewCount < 2 ? viewCount : 2;
     XrCompositionLayerProjectionView proj_views[2]{};
     for (uint32_t i = 0; i < n; ++i) {
