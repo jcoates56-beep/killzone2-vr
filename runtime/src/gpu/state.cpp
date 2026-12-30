@@ -443,6 +443,8 @@ static void black_sides(const Targets& t, float shape) { // what the page does n
 }
 // total_draws is declared near the top
 static void xr_apply_vu_eye_offset(u8* dst, const VpInfo& vi, u32 eye) {
+    static const bool enabled = (getenv("KZ_XR_VU_OFFSET") != nullptr);
+    if (!enabled) return;
     float delta[3]{};
     if (!xr_eye_relative_offset(eye, delta)) return;
     const u32 na = (u32)__builtin_popcount(vi.in_mask);
@@ -450,7 +452,7 @@ static void xr_apply_vu_eye_offset(u8* dst, const VpInfo& vi, u32 eye) {
     const u32 count = vi.indexed ? 512u : (u32)vi.consts.size();
     for (u32 idx = 0; idx < count; idx++) {
         const u16 c = vi.indexed ? (u16)idx : vi.consts[idx];
-        float* v = reinterpret_cast<float*>(const_bytes + (vi.indexed ? idx : c) * 16);
+        float* v = reinterpret_cast<float*>(const_bytes + idx * 16);
         if (c < 4 && v[3] == 1.0f) {
             static int xr_dbg_logs = 0;
             static const bool xr_dbg = (getenv("KZ_XR_LOG_CONSTS") != nullptr);
