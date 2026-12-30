@@ -243,6 +243,18 @@ static void clear(u32 mask) {
         VkPipeline p = util_pipeline(masks >> 4 ? U_SOLID4 : U_SOLID, pass_key, masks, false, 0); UtilPush push; memcpy(push.color, col, 16); u32 w = pass.pw, h = pass.ph;
         cmd_fn([=](VkCommandBuffer cb) { VkViewport vp{ 0, 0, (float)w, (float)h, 0, 1 }; vkCmdSetViewport(cb, 0, 1, &vp); vkCmdSetScissor(cb, 0, 1, &area); vkCmdBindPipeline(cb, VK_PIPELINE_BIND_POINT_GRAPHICS, p); vkCmdPushConstants(cb, pipe_layout, VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof push, &push); vkCmdDraw(cb, 3, 1, 0, 0); });
     }
+    bool has_r = (t.depth && t.depth->native_r);
+    for (int i = 0; i < 4; i++) if (t.color[i] && t.color[i]->native_r) has_r = true;
+    if (has_r) {
+        pass_begin_eye(t, 1);
+        if (n) cmd_fn([at = std::vector<VkClearAttachment>(at, at + n), area](VkCommandBuffer cb) { VkClearRect r{ area, 0, 1 }; vkCmdClearAttachments(cb, (u32)at.size(), at.data(), 1, &r); });
+        if (cm && cm != 15) {
+            u32 masks = 0; for (int i = 0; i < 4; i++) if (t.color[i]) masks |= cm << (4 * i);
+            VkPipeline p = util_pipeline(masks >> 4 ? U_SOLID4 : U_SOLID, pass_key, masks, false, 0); UtilPush push; memcpy(push.color, col, 16); u32 w = pass.pw, h = pass.ph;
+            cmd_fn([=](VkCommandBuffer cb) { VkViewport vp{ 0, 0, (float)w, (float)h, 0, 1 }; vkCmdSetViewport(cb, 0, 1, &vp); vkCmdSetScissor(cb, 0, 1, &area); vkCmdBindPipeline(cb, VK_PIPELINE_BIND_POINT_GRAPHICS, p); vkCmdPushConstants(cb, pipe_layout, VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof push, &push); vkCmdDraw(cb, 3, 1, 0, 0); });
+        }
+        pass_begin_eye(t, 0);
+    }
     pass_drawn(t, slots, z || st, area, !z, cm);
 }
 
