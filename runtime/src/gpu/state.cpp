@@ -610,7 +610,8 @@ static void draw_now() {
         kz_log("  unit %u: %08X format %02X %ux%u remap %08X filter %08X, kind %02X, image %ux%u x%u fmt %d", n, u.r[0], u.r[1] >> 8 & 0xFF, u.r[6] >> 16, u.r[6] & 0xFFFF, u.r[4], u.r[5], u.kind, u.image ? u.image->w : 0, u.image ? u.image->h : 0, u.image ? u.image->samples : 0, u.image ? (int)u.image->fmt : 0); }
     dc.pipe = pipeline_get(k); dc.tex = texture_set(tb, fi.tex_mask); dc.vs_off = vu.off; dc.fs_off = fu.off; dc.count = ix.count; dc.index = ix.bytes; dc.index_off = ix.off; dc.first = ix.bytes ? 0 : ix.lo;
     DrawCmd dc_r = dc; bool emit_right_eye = false;
-    if (xr_has_stereo && !xr_is_flat && t.depth != nullptr) {
+    static const bool xr_split_eye = (getenv("KZ_XR_PROJECTION") != nullptr);
+    if (xr_split_eye && xr_has_stereo && !xr_is_flat && t.depth != nullptr) {
         const u32 align = (u32)vk.props.limits.minUniformBufferOffsetAlignment;
         RingPtr vu_l = ring_alloc(vec4s * 16, align);
         RingPtr vu_r = ring_alloc(vec4s * 16, align);
