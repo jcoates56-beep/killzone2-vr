@@ -166,6 +166,15 @@ static Image* ensure_native_r(Surface* s, VkFormat fmt) {
     s->native_r = image_create(i);
     s->native_r->mutable_fmt = !s->zfmt;
     s->native_r->general = vk.depth_general && fmt == VK_FORMAT_D32_SFLOAT_S8_UINT;
+    if (s->native) {
+        Image* src = s->native; Image* dst = s->native_r;
+        const VkImageLayout prev_src = src->layout;
+        image_use(src, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, false);
+        image_use(dst, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, true);
+        VkImage si = src->i, di = dst->i; VkImageAspectFlags asp = src->aspect; u32 w = std::min(src->w, dst->w), h = std::min(src->h, dst->h);
+        cmd_fn([=](VkCommandBuffer cb) { VkImageCopy c{}; c.srcSubresource = c.dstSubresource = { asp, 0, 0, 1 }; c.extent = { w, h, 1 }; vkCmdCopyImage(cb, si, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, di, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &c); }, "stereo seed", 20002);
+        if (prev_src != VK_IMAGE_LAYOUT_UNDEFINED) image_use(src, prev_src, false);
+    }
     return s->native_r;
 }
 static int pass_eye = 0;
