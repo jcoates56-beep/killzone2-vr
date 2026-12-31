@@ -14,7 +14,9 @@
 #include <cstring>
 #include <strings.h>
 #include <sys/types.h>
+#if defined(__x86_64__) || defined(_M_X64)
 #include <x86intrin.h>
+#endif
 #include <cpuid.h>
 
 #include "../keywords.h"

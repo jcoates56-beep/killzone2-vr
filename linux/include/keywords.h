@@ -6,7 +6,9 @@
 #include <cstdlib>
 #include <cstring>
 #include <cwchar>
+#if defined(__x86_64__) || defined(_M_X64)
 #include <x86intrin.h>
+#endif
 #define __declspec(what) KZ_DECLSPEC_##what
 #define KZ_DECLSPEC_noinline __attribute__((noinline))
 #define KZ_DECLSPEC_dllimport
@@ -22,7 +24,13 @@
 #define _byteswap_uint64 __builtin_bswap64
 #define _byteswap_ulong __builtin_bswap32
 #define _byteswap_ushort __builtin_bswap16
+#if defined(__x86_64__) || defined(_M_X64)
 #define YieldProcessor _mm_pause
+#elif defined(__aarch64__) || defined(_M_ARM64)
+#define YieldProcessor() __asm__ __volatile__("yield")
+#else
+#define YieldProcessor() ((void)0)
+#endif
 #define _SH_DENYWR 0
 #define _fileno fileno
 #define _fsopen(path, mode, share) fopen(path, mode)
