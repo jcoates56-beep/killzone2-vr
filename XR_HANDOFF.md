@@ -21,3 +21,7 @@
 - Universal 3-layer VR port orchestrator for Steam Frame standalone (Scanner/Router, Per-Engine Injection, Unified OpenXR Output).
 - Foundation template: Killzone 2 (current active work).
 - Second template: BioShock (next target after Killzone 2 foundation).
+
+## Repositories
+- Foundation/runtime repo: `https://github.com/jcoates56-beep/killzone2-vr.git` (Killzone-2-VR)
+- Orchestrator repo: VR-Port-Orchestrator (3-layer VR port orchestrator; exact remote URL to be verified on disk/GitHub)
