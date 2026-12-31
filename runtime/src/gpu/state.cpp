@@ -93,7 +93,7 @@ struct Tally { std::shared_ptr<Tally> before; bool done() const { for (const Tal
 static std::shared_ptr<Tally> tally = std::make_shared<Tally>(); static bool drew_since_reset;
 static void query_end() { if (query >= 0) { cur->cmds.push_back({ Cmd::QUERY_END, (u32)query }); query = -1; } }
 static bool render_on = true; static s64 predicate = -1; static Buffer predicates; // conditional rendering: decided here, or by the GPU from a word in the predicate buffer
-void pass_end() { if (!in_pass) return; query_end(); if (predicate >= 0) cmd_fn([](VkCommandBuffer cb) { vk.EndConditional(cb); }); cur->cmds.push_back({ Cmd::END, 0 }); in_pass = false; }
+void pass_end() { if (!in_pass) return; query_end(); if (predicate >= 0) cmd_fn([](VkCommandBuffer cb) { vk.EndConditional(cb); }); cur->cmds.push_back({ Cmd::END, 0 }); in_pass = false; pass_eye = 0; }
 
 struct Release { u32 ea, value; std::shared_ptr<Tally> t; };           // t set: a report, otherwise a label
 static std::deque<Release> releases; // reports and labels in the order the engine asked for them
