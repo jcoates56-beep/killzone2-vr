@@ -24,4 +24,4 @@
 
 ## Repositories
 - Foundation/runtime repo: `https://github.com/jcoates56-beep/killzone2-vr.git` (Killzone-2-VR)
-- Orchestrator repo: VR-Port-Orchestrator (3-layer VR port orchestrator; exact remote URL to be verified on disk/GitHub)
+- Orchestrator repo: `https://github.com/jcoates56-beep/vr-port-orchestrator.git` (`~/vr-port-orchestrator`, local `validate.py` present)
