@@ -634,7 +634,7 @@ static void draw_now() {
             xr_apply_vu_eye_offset(vu_r.p, vi, 1);
             dc.vs_off = vu_l.off;
             dc_r.vs_off = vu_r.off;
-            emit_right_eye = true;
+            emit_right_eye = (vu_l.off != vu_r.off);
         }
     }
     if (cur->query_count >= QUERIES_PER_BATCH) kz_fatal(nullptr, "gpu: more than %u pixel counts in one batch", QUERIES_PER_BATCH);
