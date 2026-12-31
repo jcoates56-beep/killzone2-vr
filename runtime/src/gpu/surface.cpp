@@ -329,7 +329,9 @@ Image* surface_alias(Surface* s, Image* i, VkFormat f) {
 bool surface_copy(Surface* s, u32 sx, u32 sy, u32 sw, u32 sh, Surface* d, u32 dx, u32 dy, u32 dw, u32 dh, bool linear) {
     if (s == d || s->bpp != d->bpp || d->samples() != 1 || d->zfmt || sx + sw > s->w * s->ax || sy + sh > s->h * s->ay || dx + dw > d->w || dy + dh > d->h) return false;
     surface_prepare(d, !dx && !dy && dw == d->w && dh == d->h); Image* t = texel_image(s); if (t->fmt != d->native->fmt && (sw != dw || sh != dh)) return false;
-    blit(t, fine(s, sx, sy, sw, sh), d->native, fine(d, dx, dy, dw, dh), linear ? VK_FILTER_LINEAR : VK_FILTER_NEAREST); surface_written(d); return true;
+    blit(t, fine(s, sx, sy, sw, sh), d->native, fine(d, dx, dy, dw, dh), linear ? VK_FILTER_LINEAR : VK_FILTER_NEAREST);
+    if (s->native_r && d->native_r) blit(s->native_r, fine(s, sx, sy, sw, sh), d->native_r, fine(d, dx, dy, dw, dh), linear ? VK_FILTER_LINEAR : VK_FILTER_NEAREST);
+    surface_written(d); return true;
 }
 
 Image* surface_own_image(u32 ea, u32 w, u32 h, u32 scale) {
