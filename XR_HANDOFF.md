@@ -16,3 +16,8 @@
 
 ## Immediate Next Step
 - Inspect how `b.present.src` and per-eye render targets can be separated in `runtime/src/gpu/vk.cpp` and `state.cpp` to move from mono-blit to true stereo rendering.
+
+## Overarching Goal & Templates
+- Universal 3-layer VR port orchestrator for Steam Frame standalone (Scanner/Router, Per-Engine Injection, Unified OpenXR Output).
+- Foundation template: Killzone 2 (current active work).
+- Second template: BioShock (next target after Killzone 2 foundation).
