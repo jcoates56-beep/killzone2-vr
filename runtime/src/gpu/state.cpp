@@ -543,8 +543,11 @@ static void draw_now() {
 
     // ASPECT RATIO (flat_draw above)
     float page_x = 1, page_y = 1; static const bool flat_log = getenv("KZ_FLAT_LOG") != nullptr;
-    if (const float shape = res_shape(); (shape != 1 || flat_log) && !t.own && t.w == 1280 && t.h == 720) {
+    if (!t.own && t.w == 1280 && t.h == 720) {
         const u32 f0 = R(VTXFMT); const bool known = !imm && !use_inline && (f0 & 15) == VT_F && (f0 >> 4 & 15) >= 3; const Flat f = flat_draw(t, vi, ix, known ? guest(start[0]) : nullptr, f0 >> 8 & 255); xr_is_flat = f.flat;
+    }
+    if (const float shape = res_shape(); (shape != 1 || flat_log) && !t.own && t.w == 1280 && t.h == 720) {
+        const u32 f0 = R(VTXFMT); const bool known = !imm && !use_inline && (f0 & 15) == VT_F && (f0 >> 4 & 15) >= 3; const Flat f = flat_draw(t, vi, ix, known ? guest(start[0]) : nullptr, f0 >> 8 & 255);
         if (flat_log && !f.flat) for (u16 c : vi.consts) if (c < 508 && std::fabs(consts[c][0] - .0015625f) < 1e-6f && std::fabs(consts[c + 1][1] + .00277778f) < 1e-6f) { static std::set<u64> had; if (had.insert(vprog->hash ^ c).second) kz_log("flat: NOT MOVED though its matrix (c[%u]) is the page's: draw %llu, vp %016llX fp %016llX, depth %d", c, (unsigned long long)frame_stats.draws, vprog->hash, fprog->hash, t.depth != nullptr); }
         if (f.flat) {
             const bool wide = f.x0 <= -.93f && f.x1 >= .93f, high = f.y0 <= -.93f && f.y1 >= .93f, larger = f.x1 - f.x0 > 2.1f && f.y1 - f.y0 > 2.1f; /* the pages sway by a few hundredths */ bool drawn = false; for (u32 m = fi.tex_mask; m; m &= m - 1) drawn |= units[__builtin_ctz(m)].drawn;
