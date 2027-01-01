@@ -11,3 +11,5 @@ out/
 *.bin
 UPDATE AND GAME DATA HERE/
 userdata/
+OpenXR-SDK/
+build/
