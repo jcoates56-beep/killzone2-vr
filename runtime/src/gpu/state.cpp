@@ -85,7 +85,7 @@ static bool mirror(u32 ea, u32 size) { // false: the range changes too often or 
 struct Targets { Surface* color[4]{}; Surface* depth = nullptr; VkFormat fmt[4]{}; u32 w = 0, h = 0, samples = 1, ss = 1, pw = 0, ph = 0, own = 0; u32 up_x(u32 v) const { return own ? v * ss * own : res_x.up(v * ss); } u32 up_y(u32 v) const { return own ? v * ss * own : res_y.up(v * ss); } float factor() const { return (own && (res_factor() < 1 || (depth && depth->map)) ? (float)own : res_factor()) * ss; } /* of lines, points and slopes */ bool writes_depth = true, read_only = false; }; // slots follow the fragment outputs; pw x ph: size of the pass in pixels of the images
 // ss = 2: a surface with four samples per pixel is drawn as a surface of twice the size with one sample. Its texels are the same, samples being
 // neighbouring texels, and the engine switches between both views of one buffer for every few particles. Shading runs per sample, with the mip level of a pixel.
-static Targets pass; static bool in_pass; static TargetKey pass_key; static u32 surfaces_at_pass; static int query = -1; static bool counting;
+static Targets pass; static bool in_pass; static TargetKey pass_key; static u32 surfaces_at_pass; static int pass_eye = 0; static int query = -1; static bool counting;
 // Pixels counted since the last reset or the last report, whichever came later. before: the report that this count goes on from, when there was no reset.
 // A report keeps its own tally and nothing is added to it afterwards.
 struct Tally { std::shared_ptr<Tally> before; bool done() const { for (const Tally* t = this; t; t = t->before.get()) if (t->open) return false; return true; } u64 total() const { u64 n = 0; for (const Tally* t = this; t; t = t->before.get()) n += t->sum; return n; }
@@ -177,7 +177,7 @@ static Image* ensure_native_r(Surface* s, VkFormat fmt) {
     }
     return s->native_r;
 }
-static int pass_eye = 0;
+
 static void pass_begin_eye(const Targets& t, int eye) {
     if (eye == pass_eye && covered(t) && surfaces_at_pass == surface_epoch) return;
     pass_end(); if (cur->draws.size() >= 1024) batch_submit();

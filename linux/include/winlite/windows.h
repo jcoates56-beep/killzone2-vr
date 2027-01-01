@@ -17,7 +17,9 @@
 #if defined(__x86_64__) || defined(_M_X64)
 #include <x86intrin.h>
 #endif
+#if defined(__x86_64__)
 #include <cpuid.h>
+#endif
 
 #include "../keywords.h"
 #define CALLBACK
@@ -130,7 +132,8 @@ std::string narrow(const wchar_t* s, size_t n = (size_t)-1); int _putenv_s(const
 #define __popcnt64 __builtin_popcountll
 static inline uint64_t kz_umul128(uint64_t a, uint64_t b, unsigned long long* hi) { unsigned __int128 r = (unsigned __int128)a * b; *hi = (unsigned long long)(r >> 64); return (uint64_t)r; }
 #define _umul128 kz_umul128
-static inline unsigned char kz_cmpxchg128(volatile long long* p, long long hi, long long lo, long long* want) { unsigned char ok; __asm__ __volatile__("lock cmpxchg16b %1" : "=@ccz"(ok), "+m"(*(volatile __int128*)p), "+a"(want[0]), "+d"(want[1]) : "b"(lo), "c"(hi) : "memory"); return ok; }
+static inline unsigned char _InterlockedCompareExchange128(volatile long long* p, long long hi, long long lo, long long* want) { unsigned __int128 old = ((unsigned __int128)(unsigned long long)want[1] << 64) | (unsigned long long)want[0]; unsigned __int128 val = ((unsigned __int128)(unsigned long long)hi << 64) | (unsigned long long)lo; unsigned char ok = __atomic_compare_exchange_n((volatile unsigned __int128*)p, &old, val, 0, __ATOMIC_SEQ_CST, __ATOMIC_SEQ_CST); want[0] = (long long)(unsigned long long)old; want[1] = (long long)(unsigned long long)(old >> 64); return ok; }
+static inline unsigned char kz_cmpxchg128(volatile long long* p, long long hi, long long lo, long long* want) { unsigned __int128 old = ((unsigned __int128)(unsigned long long)want[1] << 64) | (unsigned long long)want[0]; unsigned __int128 val = ((unsigned __int128)(unsigned long long)hi << 64) | (unsigned long long)lo; unsigned char ok = __atomic_compare_exchange_n((volatile unsigned __int128*)p, &old, val, 0, __ATOMIC_SEQ_CST, __ATOMIC_SEQ_CST); want[0] = (long long)(unsigned long long)old; want[1] = (long long)(unsigned long long)(old >> 64); return ok; }
 #define _InterlockedCompareExchange128 kz_cmpxchg128
 static inline unsigned char kz_bsf(DWORD* i, uint32_t v) { if (!v) return 0; *i = (DWORD)__builtin_ctz(v); return 1; }
 #define _countof(a) (sizeof(a) / sizeof *(a))

@@ -1,3 +1,8 @@
+#if !defined(__x86_64__) && !defined(_M_X64)
+#define __IMMINTRIN_H
+#define __X86INTRIN_H
+#define __EMMINTRIN_H
+#endif
 // Microsoft's keywords and the few C headers its own include for you. Included ahead of every source of the runtime (-include), see linux/ninja.py
 #pragma once
 #include <cstddef>

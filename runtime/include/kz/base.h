@@ -7,7 +7,11 @@
 #pragma once
 #include <stdint.h>
 #include <stddef.h>
+#if defined(__x86_64__) || defined(_M_X64)
 #include <immintrin.h>
+#elif defined(__aarch64__) || defined(_M_ARM64)
+#include "kz/arch_simd.h"
+#endif
 
 // The runtime's functions the game code calls: exported by the exe, imported by the game module
 #if defined(KZ_GAME_DLL)
