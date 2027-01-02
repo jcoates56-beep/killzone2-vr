@@ -1,8 +1,14 @@
+#include "win32_compat.h" // replaced broken guard
+#ifndef _WIN32
+#include "win32_compat.h"
+#endif
 // See counter.h. The look follows the game's menus: a dark, see-through panel with a short red bar at its top left, light condensed capitals
 // (Bahnschrift Condensed stands in for the game's own face), and grey labels.
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
+#ifdef _WIN32
 #include <windows.h>
+#endif
 #ifdef _WIN32
 #include <d2d1.h>
 #include <dwrite.h>

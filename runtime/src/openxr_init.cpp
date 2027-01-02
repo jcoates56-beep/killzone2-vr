@@ -5,6 +5,8 @@
 #include <unknwn.h>
 #include <vulkan/vulkan.h>
 #include <openxr/openxr.h>
+#define XR_USE_GRAPHICS_API_VULKAN 1
+#define XR_USE_PLATFORM_XLIB 1
 #include <openxr/openxr_platform.h>
 #include <cstdio>
 #include <cstring>

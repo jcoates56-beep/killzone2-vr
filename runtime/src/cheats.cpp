@@ -20,7 +20,9 @@
 #include <mutex>
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
+#ifdef _WIN32
 #include <windows.h>
+#endif
 
 constexpr u32 PROFILE = 0x11B0540 + 0x240, SAVING = 0xF0AFEC;          // the player profile; what the game's save thread is doing, 0: nothing
 constexpr u32 SAVED = 0x24, SAVED_SIZE = 0x5AEC;                       // PROFILE.DAT is this part of the profile

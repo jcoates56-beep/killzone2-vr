@@ -4,7 +4,9 @@
 // so they are not followed. It is recognised by the time between blanks: with a fixed refresh it is a whole number of periods (more than one when a busy
 // thread missed some), with a variable one anything.
 #define NOMINMAX
+#ifdef _WIN32
 #include <windows.h>
+#endif
 #include "display_sync.h"
 #include "runtime.h"
 #include <algorithm>

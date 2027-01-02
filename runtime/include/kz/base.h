@@ -1,3 +1,6 @@
+#ifndef _WIN32
+#define __forceinline inline __attribute__((always_inline))
+#endif
 // Shared by the runtime and the game code. The game code is built on the player's PC by the launcher (K2XPC), with clang's own
 // headers only (no C or C++ library; -D__MM_MALLOC_H keeps out the one clang header that wants one): these headers use compiler
 // built-ins instead of <cmath>, <bit> or <atomic>. The build stays hosted, so that clang treats _setjmp as the library's (it passes
@@ -15,9 +18,17 @@
 
 // The runtime's functions the game code calls: exported by the exe, imported by the game module
 #if defined(KZ_GAME_DLL)
+#ifdef _WIN32
 #define KZ_RT __declspec(dllimport)
+#else
+#define KZ_RT
+#endif
 #elif defined(KZ_RUNTIME)
+#ifdef _WIN32
 #define KZ_RT __declspec(dllexport)
+#else
+#define KZ_RT __attribute__((visibility("default")))
+#endif
 #else
 #define KZ_RT
 #endif

@@ -18,7 +18,7 @@ enum : u32 { CB_RESULT = 0x14, STAT_GET = 0x6A8, STAT_SET = 0x0C, FILE_GET = 0x4
 
 static SaveStore& store() { static SaveStore s = [] { fs::path r = fs_user_root() / "dev_hdd0/home/00000001/savedata"; fs::create_directories(r); return SaveStore(r); }(); return s; }
 static u64 unix_time(FILETIME f) { return (u64)(((s64)((u64)f.dwHighDateTime << 32 | f.dwLowDateTime) - 116444736000000000ll) / 10000000); }
-static s32 free_kb() { ULARGE_INTEGER f{}; GetDiskFreeSpaceExW(fs_user_root().c_str(), &f, nullptr, nullptr); return (s32)std::min<u64>(f.QuadPart / 1024, 0x3FFFFFFF); }
+static s32 free_kb() { ULARGE_INTEGER f{}; auto root = fs_user_root().string(); GetDiskFreeSpaceExW(root.c_str(), &f, nullptr, nullptr); return (s32)std::min<u64>(f.QuadPart / 1024, 0x3FFFFFFF); }
 static void put_str(u32 a, const std::string& s, u32 cap) { memset(P(a), 0, cap); memcpy(P(a), s.data(), std::min<size_t>(s.size(), cap - 1)); }
 static std::string get_str(u32 a, u32 cap) { return std::string((char*)P(a), strnlen((char*)P(a), cap)); }
 static u32 kind(const std::string& n) { // files with fixed names have their own type; secure and plain files are kept alike

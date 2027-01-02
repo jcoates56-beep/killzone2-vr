@@ -39,7 +39,7 @@ __forceinline void res_store(ResWord& w, uint32_t v) { __atomic_store_n(res_raw(
 
 inline ResWord& res_word(uint32_t ea) { return res_table[((ea >> 7) * 0x9E3779B1u) >> (32 - kResBits)]; }
 
-__declspec(noinline) inline uint32_t res_version_slow(ResWord& w) {
+__attribute__((noinline)) inline uint32_t res_version_slow(ResWord& w) {
     for (uint32_t n = 0;; n++) {
         uint32_t v = res_load(w);
         if (!(v & kResLocked)) return v;

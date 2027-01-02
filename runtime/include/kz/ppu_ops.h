@@ -124,7 +124,7 @@ KZ_INL double to_s(double v) { return (double)(float)v; }
 KZ_INL double fma_(double a, double c, double b) { return _mm_cvtsd_f64(_mm_fmadd_sd(_mm_set_sd(a), _mm_set_sd(c), _mm_set_sd(b))); }
 // Single precision multiply-add. Rounding to double first and to single afterwards is wrong when the double result sits
 // exactly between two singles, so decide those cases from the part that the first rounding dropped.
-inline __declspec(noinline) double fmas_tie(double a, double c, double b, double r) {
+inline __attribute__((noinline)) double fmas_tie(double a, double c, double b, double r) {
     u64 u = __builtin_bit_cast(u64, r);
     if (!__builtin_isfinite(r) || _MM_GET_ROUNDING_MODE() != _MM_ROUND_NEAREST) return to_s(r);
     double p = a * c, t = p + b, q = t - p;

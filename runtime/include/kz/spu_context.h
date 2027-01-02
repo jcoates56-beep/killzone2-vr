@@ -120,7 +120,7 @@ inline uint32_t spu_word0(SpuVec v) { return static_cast<uint32_t>(_mm_extract_e
 inline SpuVec spu_pref(uint32_t v) { return _mm_set_epi32(static_cast<int>(v), 0, 0, 0); }
 
 // MFC commands: plain transfers of whole quadwords here, everything else in the runtime. These are short (128 bytes on average) and there are some 100,000 per frame.
-__declspec(noinline) inline void spu_transfer(SpuContext& c, uint32_t cmd) {
+__attribute__((noinline)) inline void spu_transfer(SpuContext& c, uint32_t cmd) {
     const SpuMfcParams& p = c.mfc; const uint32_t n = p.size, kind = cmd & 0xfc, how = cmd & 3;
     if (!c.mem || c.busy || (kind != 0x20 && kind != 0x40) || how == 3 || p.eah || p.tag > 31 || ((p.lsa | p.eal | n) & 15) || n < 32 || n > 0x4000 || (p.lsa & kSpuLsMask) + n > kSpuLsSize) return spu_mfc_command(c, cmd);
     uint8_t* l = c.ls + (p.lsa & kSpuLsMask), * g = c.mem + p.eal; const bool put = kind == 0x20; uint8_t* d = put ? g : l; const uint8_t* s = put ? l : g;
@@ -154,7 +154,7 @@ inline uint32_t spu_dispatch(SpuContext& c, uint8_t* ls, uint32_t pc) {
 
 // Call from recompiled code: returns ret, or a control value (kSpuUnwind / kSpuExit).
 // Tail jumps that surface as a different pc are continued here, so the host stack stays flat.
-__declspec(noinline) inline uint32_t spu_call_slow(SpuContext& c, uint8_t* ls, uint32_t pc, uint32_t ret) {
+__attribute__((noinline)) inline uint32_t spu_call_slow(SpuContext& c, uint8_t* ls, uint32_t pc, uint32_t ret) {
     while (pc != ret && !(pc & 3)) {
         // The program returned past this frame to whoever started it.
         if (pc == c.stop_pc) { c.resume_pc = pc; return kSpuUnwind; }

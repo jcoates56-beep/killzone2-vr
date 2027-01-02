@@ -2,8 +2,14 @@
 #include "runtime.h"
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
+#ifdef _WIN32
+#ifdef _WIN32
 #include <windows.h>
+#endif
+#endif
+#ifdef _WIN32
 #include <shellapi.h>
+#endif
 #include <atomic>
 #pragma comment(lib, "user32.lib")
 #pragma comment(lib, "shell32.lib")

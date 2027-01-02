@@ -1,6 +1,14 @@
+#include "win32_compat.h" // replaced broken guard
+#include <unistd.h>
+#include <time.h>
+#ifndef _WIN32
+#include "win32_compat.h"
+#endif
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
+#ifdef _WIN32
 #include <windows.h>
+#endif
 #include "icons.h"
 #include "memory.h"
 #include "watch.h"

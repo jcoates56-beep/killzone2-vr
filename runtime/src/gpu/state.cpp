@@ -2,7 +2,9 @@
 // where the engine asks for a result.
 #include "state.h"
 #include <set>
+#if defined(__x86_64__)
 #include <immintrin.h>
+#endif
 #include "icons.h"
 #include "post.h"
 #include "counter.h"

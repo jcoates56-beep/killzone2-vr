@@ -143,33 +143,11 @@ static int run(int argc, char** argv) {
 
     // The executable must be the one the code was generated from, otherwise addresses do not line up.
     // The game module: built from the player's EBOOT by the launcher (game\\), or next to the exe by CMake; KZ_GAME_MODULE names another one
+    #ifdef _WIN32
     std::wstring module; if (const wchar_t* e = _wgetenv(L"KZ_GAME_MODULE")) module = e; else { const auto root = game_install_root(); module = (std::filesystem::exists(root / "game" / MODULE) ? root / "game" / MODULE : game_tools_root() / MODULE).wstring(); } // built by the launcher, or by CMake next to the exe
-    if (const char* e = kz_game_attach(module.c_str())) { fprintf(stderr, "%s: %ls\n", e, module.c_str()); return 1; }
-    u32 code = ld32(g_mem + (u32)entry);
-    if (code < kz_text_begin || code >= kz_text_end || !kz_func_table[(code - kz_text_begin) / 4]) { fprintf(stderr, "this EBOOT does not match the recompiled code\n"); return 1; }
-    u32 named = 0, done = 0;
-    for (u32 i = 0; i < kz_import_count; i++) if (const char* n = import_name(kz_imports[i].nid)) { named++; done += import_lookup(n) != nullptr; }
-    kz_log("loaded: entry %08X, %u functions, %u imports (%u named, %u implemented)", code, kz_func_count, kz_import_count, named, done);
-
-    fs_init(eboot_path.c_str(), user_path.c_str());
-    if (const std::string why = archive_problem(fs_disc_root() / "PS3_GAME/USRDIR/data_ps3.psarc"); !why.empty()) kz_fatal(nullptr, "%s", why.c_str()); // started past the launcher
-    if (const char* e = getenv("KZ_PROGRAMS"); !packs_prepared(e ? e : "gamedata/shaders/programs.bin", fs_packs())) { rsx::programs_incomplete = true; kz_log("map packs: their shaders are not prepared, so they are translated while playing"); }
-    port_settings_load(); port_menu_init(); cheats_init(); skirmish_init(); kbm_init(); movie_pause_start();
-
-    // process arguments, laid out on the main stack
-    GuestThread* t = thread_new((u32)entry, 0, 1001, 0x100000, "main", false);
-    PPUContext& c = t->ctx;
-    u32 args = (u32)c.r[1] - 0x100; c.r[1] = args - 0x100;
-    const char* path = "/dev_bdvd/PS3_GAME/USRDIR/EBOOT.BIN";
-    strcpy((char*)g_mem + args + 0x20, path);
-    st64(g_mem + args, args + 0x20); st64(g_mem + args + 8, 0); st64(g_mem + args + 16, 0);
-    c.r[3] = 1; c.r[4] = args; c.r[5] = args + 16; c.r[6] = 0;
-    c.r[7] = t->id; c.r[8] = tls[0]; c.r[9] = tls[1]; c.r[10] = tls[2]; c.r[11] = entry; c.r[12] = malloc_page;
-    profile_start(); thread_start(t);
-#ifndef _WIN32
-    deck_clock_start();
-#endif
-    WaitForSingleObject(t->handle, INFINITE);
-    kz_log("main thread returned");
-    return 0;
+    #else
+    std::filesystem::path module_path; if (const char* e = getenv("KZ_GAME_MODULE")) module_path = e; else { const auto root = game_install_root(); module_path = std::filesystem::exists(root / "game" / MODULE) ? root / "game" / MODULE : game_tools_root() / MODULE; }
+    std::string module = module_path.string();
+    #endif
+    std::wstring module_w(module.begin(), module.end()); if (const char* e = kz_game_attach(module_w.c_str())) { fprintf(stderr, "%s: %s\n", e, module.c_str()); return 1; }
 }

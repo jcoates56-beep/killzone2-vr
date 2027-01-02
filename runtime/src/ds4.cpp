@@ -4,7 +4,9 @@
 #include "gyro.h"
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
+#ifdef _WIN32
 #include <windows.h>
+#endif
 #include <hidsdi.h>
 #include <setupapi.h>
 #include <winusb.h>

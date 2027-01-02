@@ -1,3 +1,4 @@
+#include <cstring>
 // Programs, pipelines, render passes, framebuffers, samplers and texture sets: everything that is created once and looked up by key.
 #pragma once
 #include "vk.h"

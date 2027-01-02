@@ -4,7 +4,9 @@
 #include "audio_out.h"
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
+#ifdef _WIN32
 #include <windows.h>
+#endif
 #ifdef _WIN32
 #include <mmdeviceapi.h>
 #include <audioclient.h>

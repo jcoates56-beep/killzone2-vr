@@ -1,3 +1,10 @@
+#if !defined(_WIN32)
+#define KZ_NOINLINE __attribute__((noinline))
+#define KZ_VEC
+#else
+#define KZ_NOINLINE __declspec(noinline)
+#define KZ_VEC __vectorcall
+#endif
 // SPU instruction semantics as host vector operations. Written from the SPU ISA v1.2.
 // Operand convention: SpuVec holds the register byte-reversed, so SPU word n is host lane 3-n and the
 // whole register is the same 128-bit integer on both sides. Shifts and rotates are therefore numeric.
@@ -324,7 +331,7 @@ __forceinline inline __m256d ext_to_double4(V x) {
     const __m256i mag = _mm256_add_epi64(_mm256_slli_epi64(_mm256_and_si256(w, _mm256_set1_epi64x(0x7fffffff)), 29), _mm256_set1_epi64x(896ll << 52));
     return _mm256_castsi256_pd(_mm256_or_si256(_mm256_andnot_si256(e0, mag), _mm256_slli_epi64(_mm256_srli_epi64(w, 31), 63)));
 }
-__declspec(noinline) inline V __vectorcall ext_fma(V a, V b, V c) {
+KZ_NOINLINE inline V KZ_VEC ext_fma(V a, V b, V c) {
     // A factor that is zero, or denormal and so zero to the SPU, makes the product +0 whatever the other factor is; such lanes are common, an SPU number beyond the
     // host's range times zero (depth of field). With the other factor cleared as well the host computes them exactly, and the full form below is left for the rest.
     const V z = _mm_or_si128(_mm_cmpeq_epi32(_mm_and_si128(a, s32(0x7f800000)), _mm_setzero_si128()), _mm_cmpeq_epi32(_mm_and_si128(b, s32(0x7f800000)), _mm_setzero_si128()));
@@ -469,7 +476,7 @@ SPUOP V fi(V a, V b) {
 // The usual pairs fi(a, frest(a)) and fi(a, frsqest(a)), which spurecomp.py recognises. The console's result is good to about 12 bits, and which 12 is
 // not known; a division is faster than imitating the steps with our own table, and the same on every processor. The results for zero (and denormals) and
 // for values whose result is too small are those of the two steps.
-__declspec(noinline) inline V __vectorcall rsqrt_steps(V a) { return fi(a, frsqest(a)); }
+KZ_NOINLINE inline V KZ_VEC rsqrt_steps(V a) { return fi(a, frsqest(a)); }
 SPUOP V recip(V a) {
     V m = mag(a), zero = _mm_cmpgt_epi32(s32(0x00800000), m), huge = _mm_cmpgt_epi32(m, s32(0x7e7fffff)), sign = _mm_and_si128(a, s32(INT32_MIN));
     V r = i(_mm_div_ps(_mm_set1_ps(1.0f), f(_mm_blendv_epi8(a, fone(), zero))));
@@ -487,9 +494,11 @@ SPUOP V rsqrt(V a) { // of the magnitude
 // statement, which keeps the compiler from moving other float code across the switch.
 SPUOP V dp_nan(__m128d r, V qnan) { return _mm_castpd_si128(_mm_blendv_pd(r, _mm_castsi128_pd(qnan), _mm_cmpunord_pd(r, r))); }
 SPUOP V qnan64() { return _mm_set1_epi64x(0x7ff8000000000000ll); }
-#define KZ_DP(insn, ...) \
-    const uint32_t sp = kSpuMxcsr; \
-    __asm__ volatile("vldmxcsr %[dp]\n\t" insn "\n\tvldmxcsr %[sp]" __VA_ARGS__, [dp] "m"(c.dp_csr), [sp] "m"(sp))
+#if defined(__aarch64__)
+#define KZ_DP(insn, ...) ((void)0)
+#else
+#define KZ_DP(insn, ...) do { const uint32_t sp = kSpuMxcsr; __asm__ volatile("vldmxcsr %[dp]\n\t" insn "\n\tvldmxcsr %[sp]" __VA_ARGS__, [dp] "m"(c.dp_csr), [sp] "m"(sp)); } while (0)
+#endif
 #define KZ_DP2(name, insn) SPUOP V name(const SpuContext& c, V a, V b) { __m128d r; \
     KZ_DP(insn " %[b], %[a], %[r]", : [r] "=&x"(r) : [a] "x"(a), [b] "x"(b)); return dp_nan(r, qnan64()); }
 KZ_DP2(dfa, "vaddpd")

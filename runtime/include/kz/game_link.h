@@ -1,3 +1,8 @@
+#if !defined(_WIN32)
+#define KZ_EXPORT __attribute__((visibility("default")))
+#else
+#define KZ_EXPORT __declspec(dllexport)
+#endif
 // The game module (k2xpc_game.dll, built from the player's EBOOT by the launcher) and the runtime (the exe) meet here.
 // The runtime calls kz_game_link once, before anything runs: it hands over what the module needs from the exe that the
 // module cannot import (the address of shared data), and receives the tables the recompilers wrote.
@@ -28,7 +33,7 @@ struct KzGameInfo {                        // from the game module
 };
 
 #if defined(KZ_GAME_DLL)
-extern "C" __declspec(dllexport) const KzGameInfo* kz_game_link(const KzRuntimeLink* rt);
+extern "C" KZ_EXPORT const KzGameInfo* kz_game_link(const KzRuntimeLink* rt);
 #else
 extern "C" const KzGameInfo* kz_game_link(const KzRuntimeLink* rt);
 #endif

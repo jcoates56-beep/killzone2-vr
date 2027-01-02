@@ -6,7 +6,9 @@
 #include "../port_text.h"
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
+#ifdef _WIN32
 #include <windows.h>
+#endif
 #ifndef _WIN32
 #include "canvas.h"
 #include <algorithm>

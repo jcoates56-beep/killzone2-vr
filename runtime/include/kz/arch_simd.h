@@ -254,3 +254,194 @@ static inline __m256i _mm256_xor_si256(__m256i a, __m256i b) {
 }
 static inline unsigned int _mm_getcsr(void) { return 0; }
 static inline void _mm_setcsr(unsigned int) {}
+#ifndef _MM_SHUFFLE
+#define _MM_SHUFFLE(z, y, x, w) (((z) << 6) | ((y) << 4) | ((x) << 2) | (w))
+#endif
+#define _mm_shuffle_epi32(a, imm8) (__extension__({ \
+    __m128i _a = (a); int32_t _s[4], _d[4]; vst1q_s32(_s, _a); \
+    int _i = (imm8); \
+    _d[0] = _s[_i & 3]; _d[1] = _s[(_i >> 2) & 3]; _d[2] = _s[(_i >> 4) & 3]; _d[3] = _s[(_i >> 6) & 3]; \
+    vld1q_s32(_d); }))
+#define _mm_alignr_epi8(a, b, imm8) (__extension__({ \
+    uint8_t _ba[16], _aa[16], _out[16]; \
+    vst1q_u8(_ba, vreinterpretq_u8_s32((b))); vst1q_u8(_aa, vreinterpretq_u8_s32((a))); \
+    int _n = (imm8); \
+    for (int _k = 0; _k < 16; ++_k) { int _idx = _k + _n; _out[_k] = (_idx < 16) ? _ba[_idx] : ((_idx < 32) ? _aa[_idx - 16] : 0); } \
+    vreinterpretq_s32_u8(vld1q_u8(_out)); }))
+#define _mm_blend_epi32(a, b, imm8) (__extension__({ \
+    int32_t _a[4], _b[4], _d[4]; vst1q_s32(_a, (a)); vst1q_s32(_b, (b)); int _m = (imm8); \
+    for (int _k = 0; _k < 4; ++_k) _d[_k] = ((_m >> _k) & 1) ? _b[_k] : _a[_k]; \
+    vld1q_s32(_d); }))
+static inline __m128 _mm_add_ps(__m128 a, __m128 b) { return vaddq_f32(a, b); }
+static inline __m128 _mm_sub_ps(__m128 a, __m128 b) { return vsubq_f32(a, b); }
+static inline __m128 _mm_fmadd_ps(__m128 a, __m128 b, __m128 c) { return vfmaq_f32(c, a, b); }
+static inline __m128i _mm_min_epi32(__m128i a, __m128i b) { return vminq_s32(a, b); }
+static inline __m128i _mm_max_epi32(__m128i a, __m128i b) { return vmaxq_s32(a, b); }
+static inline __m128i _mm_subs_epu8(__m128i a, __m128i b) { return vreinterpretq_s32_u8(vqsubq_u8(vreinterpretq_u8_s32(a), vreinterpretq_u8_s32(b))); }
+static inline __m128i _mm_maddubs_epi16(__m128i a, __m128i b) {
+    uint8x16_t _a = vreinterpretq_u8_s32(a); int8x16_t _b = vreinterpretq_s8_s32(b);
+    int16x8_t lo = vmulq_s16(vreinterpretq_s16_u16(vmovl_u8(vget_low_u8(_a))), vmovl_s8(vget_low_s8(_b)));
+    int16x8_t hi = vmulq_s16(vreinterpretq_s16_u16(vmovl_u8(vget_high_u8(_a))), vmovl_s8(vget_high_s8(_b)));
+    int16_t al[8], ah[8], out[8]; vst1q_s16(al, lo); vst1q_s16(ah, hi);
+    for (int i = 0; i < 4; ++i) {
+        int s0 = (int)al[2*i] + (int)al[2*i+1];
+        int s1 = (int)ah[2*i] + (int)ah[2*i+1];
+        out[i] = (int16_t)(s0 > 32767 ? 32767 : (s0 < -32768 ? -32768 : s0));
+        out[i+4] = (int16_t)(s1 > 32767 ? 32767 : (s1 < -32768 ? -32768 : s1));
+    }
+    return vreinterpretq_s32_s16(vld1q_s16(out));
+}
+static inline int _mm_movemask_ps(__m128 a) {
+    uint32_t s[4]; vst1q_u32(s, vreinterpretq_u32_f32(a));
+    return ((s[0] >> 31) & 1) | (((s[1] >> 31) & 1) << 1) | (((s[2] >> 31) & 1) << 2) | (((s[3] >> 31) & 1) << 3);
+}
+static inline __m128i _mm_packs_epi16(__m128i a, __m128i b) {
+    return vreinterpretq_s32_s8(vcombine_s8(vqmovn_s16(vreinterpretq_s16_s32(a)), vqmovn_s16(vreinterpretq_s16_s32(b))));
+}
+static inline __m128i _mm_unpacklo_epi32(__m128i a, __m128i b) { return vzip1q_s32(a, b); }
+static inline __m128i _mm_unpackhi_epi32(__m128i a, __m128i b) { return vzip2q_s32(a, b); }
+#define _mm_shufflelo_epi16(a, imm8) (__extension__({ \
+    int16_t _s[8], _d[8]; vst1q_s16(_s, vreinterpretq_s16_s32((a))); int _i = (imm8); \
+    _d[0] = _s[_i & 3]; _d[1] = _s[(_i >> 2) & 3]; _d[2] = _s[(_i >> 4) & 3]; _d[3] = _s[(_i >> 6) & 3]; \
+    _d[4] = _s[4]; _d[5] = _s[5]; _d[6] = _s[6]; _d[7] = _s[7]; \
+    vreinterpretq_s32_s16(vld1q_s16(_d)); }))
+#define _mm_shufflehi_epi16(a, imm8) (__extension__({ \
+    int16_t _s[8], _d[8]; vst1q_s16(_s, vreinterpretq_s16_s32((a))); int _i = (imm8); \
+    _d[0] = _s[0]; _d[1] = _s[1]; _d[2] = _s[2]; _d[3] = _s[3]; \
+    _d[4] = _s[4 + (_i & 3)]; _d[5] = _s[4 + ((_i >> 2) & 3)]; _d[6] = _s[4 + ((_i >> 4) & 3)]; _d[7] = _s[4 + ((_i >> 6) & 3)]; \
+    vreinterpretq_s32_s16(vld1q_s16(_d)); }))
+static inline __m128i _mm_set_epi16(short e7, short e6, short e5, short e4, short e3, short e2, short e1, short e0) {
+    int16_t v[8] = { e0, e1, e2, e3, e4, e5, e6, e7 };
+    return vreinterpretq_s32_s16(vld1q_s16(v));
+}
+static inline __m128i _mm_cmpeq_epi16(__m128i a, __m128i b) { return vreinterpretq_s32_u16(vceqq_s16(vreinterpretq_s16_s32(a), vreinterpretq_s16_s32(b))); }
+static inline __m128i _mm_cmpgt_epi16(__m128i a, __m128i b) { return vreinterpretq_s32_u16(vcgtq_s16(vreinterpretq_s16_s32(a), vreinterpretq_s16_s32(b))); }
+static inline __m128i _mm_cvtsi64_si128(long long v) { int64_t a[2] = { v, 0 }; return vreinterpretq_s32_s64(vld1q_s64(a)); }
+static inline long long _mm_cvtsi128_si64(__m128i a) { return vgetq_lane_s64(vreinterpretq_s64_s32(a), 0); }
+static inline __m128d _mm_castsi128_pd(__m128i a) { return vreinterpretq_f64_s32(a); }
+static inline __m128i _mm_castpd_si128(__m128d a) { return vreinterpretq_s32_f64(a); }
+typedef struct { __m128d lo, hi; } __m256d;
+static inline __m256i _mm256_cvtepi32_epi64(__m128i a) {
+    return { vreinterpretq_s32_s64(vmovl_s32(vget_low_s32(a))), vreinterpretq_s32_s64(vmovl_s32(vget_high_s32(a))) };
+}
+static inline __m256i _mm256_cvtepu32_epi64(__m128i a) {
+    uint32x4_t u = vreinterpretq_u32_s32(a);
+    return { vreinterpretq_s32_u64(vmovl_u32(vget_low_u32(u))), vreinterpretq_s32_u64(vmovl_u32(vget_high_u32(u))) };
+}
+static inline __m256i _mm256_set1_epi64x(long long v) {
+    __m128i r = vreinterpretq_s32_s64(vdupq_n_s64(v));
+    return { r, r };
+}
+static inline __m256i _mm256_andnot_si256(__m256i a, __m256i b) {
+    return { vreinterpretq_s32_u32(vbicq_u32(vreinterpretq_u32_s32(b.lo), vreinterpretq_u32_s32(a.lo))),
+             vreinterpretq_s32_u32(vbicq_u32(vreinterpretq_u32_s32(b.hi), vreinterpretq_u32_s32(a.hi))) };
+}
+static inline __m256d _mm256_castsi256_pd(__m256i a) { return { vreinterpretq_f64_s32(a.lo), vreinterpretq_f64_s32(a.hi) }; }
+static inline __m256i _mm256_srli_epi64(__m256i a, int imm) {
+    int64x2_t s = vdupq_n_s64(-imm);
+    return { vreinterpretq_s32_u64(vshlq_u64(vreinterpretq_u64_s32(a.lo), s)),
+             vreinterpretq_s32_u64(vshlq_u64(vreinterpretq_u64_s32(a.hi), s)) };
+}
+static inline __m256i _mm256_slli_epi64(__m256i a, int imm) {
+    int64x2_t s = vdupq_n_s64(imm);
+    return { vreinterpretq_s32_u64(vshlq_u64(vreinterpretq_u64_s32(a.lo), s)),
+             vreinterpretq_s32_u64(vshlq_u64(vreinterpretq_u64_s32(a.hi), s)) };
+}
+static inline __m256i _mm256_and_si256(__m256i a, __m256i b) {
+    return { vreinterpretq_s32_u32(vandq_u32(vreinterpretq_u32_s32(a.lo), vreinterpretq_u32_s32(b.lo))),
+             vreinterpretq_s32_u32(vandq_u32(vreinterpretq_u32_s32(a.hi), vreinterpretq_u32_s32(b.hi))) };
+}
+static inline __m256i _mm256_sub_epi64(__m256i a, __m256i b) {
+    return { vreinterpretq_s32_s64(vsubq_s64(vreinterpretq_s64_s32(a.lo), vreinterpretq_s64_s32(b.lo))),
+             vreinterpretq_s32_s64(vsubq_s64(vreinterpretq_s64_s32(a.hi), vreinterpretq_s64_s32(b.hi))) };
+}
+static inline __m256i _mm256_cmpgt_epi64(__m256i a, __m256i b) {
+    return { vreinterpretq_s32_u64(vcgtq_s64(vreinterpretq_s64_s32(a.lo), vreinterpretq_s64_s32(b.lo))),
+             vreinterpretq_s32_u64(vcgtq_s64(vreinterpretq_s64_s32(a.hi), vreinterpretq_s64_s32(b.hi))) };
+}
+static inline __m256i _mm256_blendv_epi8(__m256i a, __m256i b, __m256i mask) {
+    return { _mm_blendv_epi8(a.lo, b.lo, mask.lo), _mm_blendv_epi8(a.hi, b.hi, mask.hi) };
+}
+static inline __m256i _mm256_setr_epi32(int e0, int e1, int e2, int e3, int e4, int e5, int e6, int e7) {
+    int32_t lo[4] = { e0, e1, e2, e3 }, hi[4] = { e4, e5, e6, e7 };
+    return { vld1q_s32(lo), vld1q_s32(hi) };
+}
+static inline __m256d _mm256_mul_pd(__m256d a, __m256d b) { return { vmulq_f64(a.lo, b.lo), vmulq_f64(a.hi, b.hi) }; }
+static inline __m256d _mm256_add_pd(__m256d a, __m256d b) { return { vaddq_f64(a.lo, b.lo), vaddq_f64(a.hi, b.hi) }; }
+static inline __m256i _mm256_permutevar8x32_epi32(__m256i a, __m256i idx) {
+    int32_t src[8], id[8], dst[8];
+    vst1q_s32(src, a.lo); vst1q_s32(src + 4, a.hi);
+    vst1q_s32(id, idx.lo); vst1q_s32(id + 4, idx.hi);
+    for (int k = 0; k < 8; k++) dst[k] = src[id[k] & 7];
+    return { vld1q_s32(dst), vld1q_s32(dst + 4) };
+}
+#ifndef _CMP_EQ_OQ
+#define _CMP_EQ_OQ  0x00
+#define _CMP_LT_OQ  0x11
+#define _CMP_GT_OQ  0x1e
+#define _CMP_NLT_UQ 0x15
+#endif
+static inline __m128 _mm_setzero_ps(void) { return vdupq_n_f32(0.0f); }
+static inline __m128 _mm_fnmadd_ps(__m128 a, __m128 b, __m128 c) { return vfmsq_f32(c, a, b); }
+static inline __m128 _mm_cmpeq_ps(__m128 a, __m128 b) { return vreinterpretq_f32_u32(vceqq_f32(a, b)); }
+static inline __m128 _mm_cmpgt_ps(__m128 a, __m128 b) { return vreinterpretq_f32_u32(vcgtq_f32(a, b)); }
+static inline __m128 _mm_cmp_ps(__m128 a, __m128 b, int imm) {
+    switch (imm) {
+        case _CMP_EQ_OQ:  return vreinterpretq_f32_u32(vceqq_f32(a, b));
+        case _CMP_GT_OQ:  return vreinterpretq_f32_u32(vcgtq_f32(a, b));
+        case _CMP_NLT_UQ: return vreinterpretq_f32_u32(vmvnq_u32(vcltq_f32(a, b)));
+        default:          return vreinterpretq_f32_u32(vceqq_f32(a, b));
+    }
+}
+static inline __m128 _mm_blendv_ps(__m128 a, __m128 b, __m128 mask) {
+    uint32x4_t m = vreinterpretq_u32_s32(vshrq_n_s32(vreinterpretq_s32_f32(mask), 31));
+    return vbslq_f32(m, b, a);
+}
+static inline __m128d _mm_cmpunord_pd(__m128d a, __m128d b) {
+    uint64x2_t eq = vandq_u64(vceqq_f64(a, a), vceqq_f64(b, b));
+    return vreinterpretq_f64_u32(vmvnq_u32(vreinterpretq_u32_u64(eq)));
+}
+static inline __m128d _mm_blendv_pd(__m128d a, __m128d b, __m128d mask) {
+    uint64x2_t m = vreinterpretq_u64_s64(vshrq_n_s64(vreinterpretq_s64_f64(mask), 63));
+    return vbslq_f64(m, b, a);
+}
+static inline __m128d _mm_xor_pd(__m128d a, __m128d b) {
+    return vreinterpretq_f64_u64(veorq_u64(vreinterpretq_u64_f64(a), vreinterpretq_u64_f64(b)));
+}
+static inline __m128i _mm_sign_epi32(__m128i a, __m128i b) {
+    uint32x4_t z = vceqq_s32(b, vdupq_n_s32(0));
+    uint32x4_t n = vcltq_s32(b, vdupq_n_s32(0));
+    return vbslq_s32(z, vdupq_n_s32(0), vbslq_s32(n, vnegq_s32(a), a));
+}
+static inline int64_t _mm_extract_epi64(__m128i a, int idx) {
+    return idx ? vgetq_lane_s64(vreinterpretq_s64_s32(a), 1) : vgetq_lane_s64(vreinterpretq_s64_s32(a), 0);
+}
+static inline __m128i _mm_cvtepu32_epi64(__m128i a) {
+    return vreinterpretq_s32_u64(vmovl_u32(vget_low_u32(vreinterpretq_u32_s32(a))));
+}
+static inline __m128i _mm_slli_epi64(__m128i a, int imm) {
+    return vreinterpretq_s32_u64(vshlq_u64(vreinterpretq_u64_s32(a), vdupq_n_s64(imm)));
+}
+static inline __m256i _mm256_add_epi64(__m256i a, __m256i b) {
+    return { vreinterpretq_s32_s64(vaddq_s64(vreinterpretq_s64_s32(a.lo), vreinterpretq_s64_s32(b.lo))),
+             vreinterpretq_s32_s64(vaddq_s64(vreinterpretq_s64_s32(a.hi), vreinterpretq_s64_s32(b.hi))) };
+}
+static inline __m256i _mm256_castpd_si256(__m256d a) {
+    return { vreinterpretq_s32_f64(a.lo), vreinterpretq_s32_f64(a.hi) };
+}
+static inline __m128i _mm256_castsi256_si128(__m256i a) { return a.lo; }
+static inline __m128i _mm_unpackhi_epi16(__m128i a, __m128i b) {
+    return vreinterpretq_s32_s16(vzip2q_s16(vreinterpretq_s16_s32(a), vreinterpretq_s16_s32(b)));
+}
+static inline __m128d _mm_cmpgt_pd(__m128d a, __m128d b) {
+    return vreinterpretq_f64_u64(vcgtq_f64(a, b));
+}
+static inline __m128d _mm_cmpeq_pd(__m128d a, __m128d b) {
+    return vreinterpretq_f64_u64(vceqq_f64(a, b));
+}
+static inline __m128i _mm_unpacklo_epi16(__m128i a, __m128i b) {
+    return vreinterpretq_s32_s16(vzip1q_s16(vreinterpretq_s16_s32(a), vreinterpretq_s16_s32(b)));
+}
+static inline __m128i _mm_adds_epu16(__m128i a, __m128i b) {
+    return vreinterpretq_s32_u16(vqaddq_u16(vreinterpretq_u16_s32(a), vreinterpretq_u16_s32(b)));
+}

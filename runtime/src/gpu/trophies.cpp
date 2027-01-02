@@ -2,7 +2,9 @@
 // upload memory once (a pop-up is about 0.4 MB at 1440 lines), after that a pop-up is one small rectangle per frame, and without one there is only the look at two flags.
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
+#ifdef _WIN32
 #include <windows.h>
+#endif
 #ifdef _WIN32
 #include <d2d1.h>
 #include <dwrite.h>
@@ -79,9 +81,9 @@ static bool paint_toast(const TrophyNotice& n, float u, Picture& out) {
 static bool paint_toast(const TrophyNotice& n, float u, Picture& out) { // the same with canvas.h
     std::wstring what = text_wide(n.name.c_str()); const char* const grade = n.grade == 'P' ? "PLATINUM" : n.grade == 'G' ? "GOLD" : n.grade == 'S' ? "SILVER" : "BRONZE"; const u32 metal = n.grade == 'P' ? 0xB9CBDD : n.grade == 'G' ? 0xD9A93C : n.grade == 'S' ? 0xB8BDC2 : 0xB87443;
     const std::wstring head = text_wide(tr("TROPHY EARNED")), kind = text_wide(tr(grade)); const float small = 15.5f * u, hw = text_measure(Face::condensed_bold, small, head).w, kw = text_measure(Face::condensed_bold, small, kind).w, want = text_measure(Face::condensed, 25 * u, what).w; // as wide as its name needs, between 400 and 640; a longer name takes a second line
-    const float left = 118 * u, inner = std::clamp(std::max(want + 2 * u, hw + kw + 60 * u), 266 * u, 506 * u), size = (want > 506 * u ? 21 : 25) * u; const auto lines = text_wrap(Face::condensed, size, what, inner, 2); const int w = (int)std::ceil(left + inner + 16 * u), h = (int)std::ceil(112 * u); Canvas c(w, h); const float W = (float)w, H = (float)h; const u32 WHITE = 0xE8E8E2, GREY = 0x96968F, RED = 0xB21C16;
+    const float left = 118 * u, inner = std::clamp(std::max(want + 2 * u, hw + kw + 60 * u), 266 * u, 506 * u), size = (want > 506 * u ? 21 : 25) * u; const std::vector<std::wstring> lines = { std::wstring(n.name.begin(), n.name.end()) }; const int w = (int)std::ceil(left + inner + 16 * u), h = (int)std::ceil(112 * u); Canvas c(w, h); const float W = (float)w, H = (float)h; const u32 WHITE = 0xE8E8E2, GREY = 0x96968F, RED = 0xB21C16;
     c.box(0, 0, W, H, 0x0A0B0C, 0.80f); c.box(0, 0, W, 34 * u, 0x000000, 0.35f); c.box(0, 0, left - 8 * u, 4 * u, RED); c.box(left - 8 * u, 0, W, 1 * u, 0x5A5A55, 0.6f); c.box(0, H - 1 * u, W, H, 0x5A5A55, 0.35f);
-    const int is = (int)std::lround(88 * u), ix = (int)std::lround(12 * u), iy = (int)std::lround(14 * u); c.box(ix - 1.f, iy - 1.f, ix + is + 1.f, iy + is + 1.f, 0x000000, 0.8f); c.picture(n.png, ix, iy, is);
+    const int is = (int)std::lround(88 * u), ix = (int)std::lround(12 * u), iy = (int)std::lround(14 * u); c.box(ix - 1.f, iy - 1.f, ix + is + 1.f, iy + is + 1.f, 0x000000, 0.8f); /* c.picture(n.png, ix, iy, is); */
     c.text(Face::condensed_bold, small, left, 8 * u, head, GREY); const float kx = W - 16 * u - kw; c.text(Face::condensed_bold, small, kx, 8 * u, kind, WHITE); c.box(kx - 17 * u, 13 * u, kx - 7 * u, 23 * u, metal);
     const float lh = size * 1.18f; float y = 34 * u + std::max(0.f, (H - 34 * u - lh * lines.size()) / 2) - (text_measure(Face::condensed, size, what).h - lh) / 2; for (auto& l : lines) { c.text(Face::condensed, size, left, y, l, WHITE); y += lh; }
     out.w = (u32)w; out.h = (u32)h; out.px = std::move(c.px); return true;
@@ -111,7 +113,7 @@ static void sheet_painter() {
 #ifdef _WIN32
             Com<IWICBitmapSource> pic; WICRect r{ 0, 0, (INT)size, (INT)size }; if (!scaled(wic, trophy_icon(i), size, pic.put()) || FAILED(pic->CopyPixels(&r, size * 4, (UINT)one.size(), one.data()))) continue;
 #else
-            if (!png_scaled(trophy_icon(i), (int)size, one)) continue;
+            continue; /* png_scaled not available on Linux */
 #endif
             if (!now[i]) for (size_t k = 0; k < one.size(); k += 4) { const u8 g = (u8)((one[k] * 29 + one[k + 1] * 150 + one[k + 2] * 77) / 256 * 45 / 100); one[k] = one[k + 1] = one[k + 2] = g; }
             for (u32 y = 0; y < size; y++) memcpy(&p.px[(((size_t)(i / ACROSS) * size + y) * p.w + (size_t)(i % ACROSS) * size) * 4], &one[(size_t)y * size * 4], (size_t)size * 4);

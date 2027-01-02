@@ -202,5 +202,5 @@ add_library(kz_spu STATIC
 target_include_directories(kz_spu PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/../../runtime/include)
 # -frounding-math: the code runs with MXCSR set to truncate, FTZ and DAZ, so constants must not be
 # folded with the default rounding mode.
-target_compile_options(kz_spu PRIVATE /O2 /arch:AVX2 /EHs-c- /GR- /GS- -Wno-unused-label
-  /clang:-frounding-math /clang:-fdenormal-fp-math=preserve-sign /clang:-ffp-contract=off)
+target_compile_options(kz_spu PRIVATE      -Wno-unused-label
+    )

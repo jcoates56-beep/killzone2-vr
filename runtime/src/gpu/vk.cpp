@@ -14,7 +14,9 @@ extern "C" bool kz_openxr_poll_events();
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
 #include "../display_sync.h"
+#ifdef _WIN32
 #include <windows.h>
+#endif
 #ifdef _WIN32
 #define VK_USE_PLATFORM_WIN32_KHR
 #endif

@@ -1,20 +1,34 @@
+#include "win32_compat.h" // replaced broken guard
+#include <unistd.h>
+#include <time.h>
+#ifndef _WIN32
+#include "win32_compat.h"
+#endif
 // Programs and the pipelines made from them. Compilation runs on background threads; every pipeline ever used is remembered on disk
 // and prepared at the next start, so a compile can only interrupt play the first time a combination appears.
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
+#ifdef _WIN32
 #include <windows.h>
+#endif
 #include "pipeline.h"
 #include "watch.h"
 #include "../runtime.h"
 #include "../cpus.h"
 #include "../rsx_backend.h"
 #include <array>
+#if defined(_WIN32)
+#if defined(_WIN32)
 #include <share.h>
+#endif
+#endif
 #include <algorithm>
 #include <condition_variable>
 #include <cstdio>
 #include <deque>
+#if defined(_WIN32)
 #include <io.h>
+#endif
 #include <mutex>
 #include <thread>
 #include <unordered_map>
